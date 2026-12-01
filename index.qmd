@@ -253,6 +253,7 @@ Le esercitazioni vanno consegnate almeno una settimana prima dell'appello d'esam
 
 * [Slides Parte A](slides/modulo7/modulo7a.pdf)
 * [Slides Parte B](slides/modulo7/modulo7b.pdf)
+* [Slides Parte C (FACOLTATIVA)](slides/modulo7/modulo7c.pdf)
 
 ### Esercitazioni
 
