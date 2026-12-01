@@ -726,13 +726,14 @@ anova(lm(y ~ gruppo))
 
 ## Esempio
 
-###
+### {.plain}
 
-\small
+\footnotesize
 
 Lo stress medio è diverso a seconda del livello in azienda?
 
 $$H_0: \mu_{junior} = \mu_{intermedio} = \mu_{senior} \qquad H_1: \text{almeno una media è diversa}$$
+
 
 ```{r}
 anova(lm(stress ~ livello, data = azienda))
@@ -770,7 +771,7 @@ Stessa $F$, stessi gradi di libertà, stesso $p$-value
 
 ###
 
-\small
+\footnotesize
 
 Nella regressione con un predittore categoriale il valore atteso $y_i^*$ è la **media del gruppo** dell'osservazione $i$, quindi i residui sono le distanze dalla media del proprio gruppo:
 
@@ -782,8 +783,6 @@ SQT = sum((azienda$stress - mean(azienda$stress))^2)
 c(SQ_tra = SQT - SQE, SQ_in = SQE)
 anova(mod_liv)[, "Sum Sq"]
 ```
-
-\footnotesize
 
 $R^2 = (SQT - SQE) / SQT = SQ_{Tra} / SQ_{Tot}$: la quota di variabilità dello stress spiegata dal livello (`r round(summary(mod_liv)$r.squared, 3)`)
 

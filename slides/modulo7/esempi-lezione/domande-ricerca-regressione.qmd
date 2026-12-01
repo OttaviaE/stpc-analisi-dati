@@ -39,6 +39,38 @@ Il carico di lavoro percepito permette di prevedere lo stress lavorativo percepi
 
 La relazione tra carico di lavoro percepito e stress lavorativo è la stessa per chi lavora in presenza e per chi lavora in modalità ibrida?
 
+
+```{r}
+dati = read.csv2("dipendenti.csv")
+head(dati)
+
+plot(dati$stress ~ dati$carico_lavoro, col = ifelse(dati$modalita == "presenza", "blue", "red"), pch = 19)
+```
+
+
+```{r}
+m = lm(stress ~ carico_lavoro + modalita, data = dati)
+coef(m)
+plot(dati$stress ~ dati$carico_lavoro, 
+     col = ifelse(dati$modalita == "presenza", "blue", "red"), pch = 19)
+abline(coef(m)[1], coef(m)[2])
+abline(coef(m)[1] + coef(m)[3], coef(m)[2])
+
+
+```
+
+```{r}
+minter = lm(stress ~ carico_lavoro * modalita, data = dati)
+coef(minter)
+plot(dati$stress ~ dati$carico_lavoro, 
+     col = ifelse(dati$modalita == "presenza", "blue", "red"), pch = 19)
+abline(coef(minter)[1], coef(minter)[2], col ="red")
+abline(coef(minter)[1] + coef(minter)[3], coef(minter)[2] +  coef(minter)[4], col ="blue")
+
+```
+
+
+
 ##
 
 Lo stress lavorativo percepito medio è diverso nei tre reparti dell'azienda?

@@ -1,0 +1,38 @@
+---
+title: "Domande di ricerca: engagement lavorativo (regressione)"
+format:
+  html:
+    embed-resources: true
+    number-sections: true
+editor_options:
+  chunk_output_type: console
+---
+
+# Il dataset
+
+Il servizio HR di un'azienda di servizi vuole capire da cosa dipende il work engagement dei propri dipendenti, cioè quanto le persone si sentono coinvolte, piene di energia e assorbite dal proprio lavoro. Un campione di 100 dipendenti, 50 neoassunti (in azienda da meno di un anno) e 50 esperti (in azienda da almeno cinque anni), compila alcune scale con punteggi da 0 a 100.
+
+Il file `engagement.csv` contiene una riga per ogni dipendente e le seguenti variabili:
+
+| Variabile | Descrizione |
+|:----------|:------------|
+| `anzianita` | Anzianità aziendale: `neoassunto` (50 dipendenti) o `esperto` (50 dipendenti) |
+| `autonomia` | Autonomia percepita nello svolgimento del proprio lavoro |
+| `supporto` | Supporto percepito da parte del proprio supervisore |
+| `engagement` | Work engagement |
+
+# Le domande di ricerca
+
+##
+
+Il servizio HR ritiene che chi percepisce più autonomia e più supporto dal proprio supervisore sia anche più coinvolto nel lavoro. I dati confermano questa ipotesi, considerando i due aspetti contemporaneamente? Quanta parte della variabilità dell'engagement si riesce a spiegare?
+
+##
+
+A parità di autonomia percepita, neoassunti ed esperti hanno livelli di engagement diversi? La relazione tra autonomia ed engagement è la stessa nei due gruppi?
+
+##
+
+Il servizio HR ritiene che il supporto del supervisore sia particolarmente importante per chi è appena entrato in azienda. La relazione tra supporto percepito ed engagement è più forte per i neoassunti che per gli esperti?
+
+
