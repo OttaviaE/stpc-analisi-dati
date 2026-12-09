@@ -186,8 +186,14 @@ leggi_F = function(modello, h0 = NULL) {
   pF = pf(fs[1], fs[2], fs[3], lower.tail = FALSE)
   # H0: tutti i coefficienti angolari uguali a 0
   if (is.null(h0)) h0 = paste0(paste0("\\beta_", 1:fs[2], collapse = " = "), " = 0")
-  cat("- **$R^2$** $=", round(s$r.squared, 2), "$: il modello spiega il ",
-      round(s$r.squared * 100), "\\% della varianza di $Y$\n\n", sep = "")
+  # con più predittori si riporta l'R^2 aggiustato
+  if (fs[2] > 1) {
+    cat("- **$R^2$ aggiustato** $=", round(s$adj.r.squared, 2), "$: il modello spiega il ",
+        round(s$adj.r.squared * 100), "\\% della varianza di $Y$\n\n", sep = "")
+  } else {
+    cat("- **$R^2$** $=", round(s$r.squared, 2), "$: il modello spiega il ",
+        round(s$r.squared * 100), "\\% della varianza di $Y$\n\n", sep = "")
+  }
   cat("- **Statistica $F$**: $F(", fs[2], ", ", fs[3], ") = ", round(fs[1], 2),
       "$, $p$ ", p_fmt(pF), ". ",
       ifelse(pF < .05, "Si rifiuta", "Non si rifiuta"),

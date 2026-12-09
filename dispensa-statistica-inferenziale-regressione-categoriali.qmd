@@ -186,8 +186,14 @@ leggi_F = function(modello, h0 = NULL) {
   pF = pf(fs[1], fs[2], fs[3], lower.tail = FALSE)
   # H0: tutti i coefficienti angolari uguali a 0
   if (is.null(h0)) h0 = paste0(paste0("\\beta_", 1:fs[2], collapse = " = "), " = 0")
-  cat("- **$R^2$** $=", round(s$r.squared, 2), "$: il modello spiega il ",
-      round(s$r.squared * 100), "\\% della varianza di $Y$\n\n", sep = "")
+  # con più predittori si riporta l'R^2 aggiustato
+  if (fs[2] > 1) {
+    cat("- **$R^2$ aggiustato** $=", round(s$adj.r.squared, 2), "$: il modello spiega il ",
+        round(s$adj.r.squared * 100), "\\% della varianza di $Y$\n\n", sep = "")
+  } else {
+    cat("- **$R^2$** $=", round(s$r.squared, 2), "$: il modello spiega il ",
+        round(s$r.squared * 100), "\\% della varianza di $Y$\n\n", sep = "")
+  }
   cat("- **Statistica $F$**: $F(", fs[2], ", ", fs[3], ") = ", round(fs[1], 2),
       "$, $p$ ", p_fmt(pF), ". ",
       ifelse(pF < .05, "Si rifiuta", "Non si rifiuta"),
@@ -203,6 +209,53 @@ leggi_F = function(modello, h0 = NULL) {
 dispensa-statistica-inferenziale-regressione.qmd (che ora arriva fino alla
 regressione multipla con predittori quantitativi). Da reintegrare dopo la lezione.
 Le righe da rimettere nella tabella "Funzioni riassuntive" sono in fondo. -->
+
+# Il dataset degli esempi {#sec-esempio-regressione}
+
+Il servizio HR di un'azienda vuole capire come stanno i propri dipendenti. Un campione di 80 dipendenti compila alcune scale con punteggi da 0 a 100. Una parte dei dipendenti (30) partecipa inoltre a un corso di formazione e compila la scala di autoefficacia sia prima sia dopo il corso. Per ogni dipendente si registra anche il reparto in cui lavora.
+
+Il file `dipendenti.csv` contiene una riga per ogni dipendente e le variabili riportate nella @tbl-dipendenti. È lo stesso dataset usato negli esempi della dispensa sulla regressione lineare semplice e multipla.
+
+| Variabile | Descrizione |
+|:----------|:------------|
+| `modalita` | Modalità di lavoro: `presenza` (35 dipendenti) o `ibrido` (45 dipendenti) |
+| `soddisfazione` | Soddisfazione lavorativa |
+| `stress` | Stress lavorativo percepito |
+| `partecipazione_corso` | Partecipazione al corso di formazione: `sì` o `no` |
+| `autoefficacia_prima` | Autoefficacia professionale prima del corso (solo per chi ha partecipato, `NA` per gli altri) |
+| `autoefficacia_dopo` | Autoefficacia professionale dopo il corso (solo per chi ha partecipato, `NA` per gli altri) |
+| `carico_lavoro` | Carico di lavoro percepito |
+| `reparto` | Reparto: `amministrazione`, `commerciale` o `produzione` |
+
+: Variabili del dataset `dipendenti.csv` {#tbl-dipendenti}
+
+:::{.callout-tip}
+## Esercitarsi con i dati
+
+Chi vuole provare a esercitarsi trova i dati a questo link: [`dipendenti.csv`](https://ottaviae.github.io/stpc-analisi-dati/slides/modulo7/esempi-lezione/esempi-regressione/dipendenti.csv).
+:::
+
+Il file usa il punto e virgola come separatore e la virgola come separatore decimale, quindi si importa con `read.csv2()`:
+
+```{r}
+#| lst-label: lst-dip-import
+#| lst-cap: "Importazione del dataset dei dipendenti"
+#| eval: false
+data = read.csv2("data/dipendenti.csv")
+```
+
+```{r}
+#| include: false
+data = read.csv2("slides/modulo7/esempi-lezione/dipendenti.csv")
+```
+
+```{r}
+#| lst-label: lst-dip-str
+#| lst-cap: "Struttura del dataset"
+str(data)
+```
+
+Negli esempi si usano lo stress (variabile dipendente), il carico di lavoro (predittore quantitativo) e la modalità di lavoro (predittore categoriale a due livelli).
 
 # Predittori categoriali {#sec-categoriali}
 
@@ -237,7 +290,72 @@ $H_0 : \beta_2 = 0$: le medie di $Y$ nei due gruppi sono uguali ($\mu_{a_2} - \m
 $H_1 : \beta_2 \ne 0$: le medie di $Y$ nei due gruppi sono diverse
 :::
 
-È lo stesso test del test $t$ per due campioni indipendenti con varianze assunte uguali (`t.test(y ~ A, var.equal = TRUE)`).
+È lo stesso test del test $t$ per due campioni indipendenti con varianze assunte uguali (`t.test(y ~ A, var.equal = TRUE)`). Confontando gli ouput prodotti da @lst-es-categoriale e @lst-es-categoriale1 si vede come si ottengano gli stessi risultati, sebbene ordinati in modo diverso. 
+
+### Esempio
+
+```{r}
+#| lst-label: lst-es-categoriale
+#| lst-cap: "Modello con il solo predittore categoriale."
+A = factor(c("a1", "a2", "a1", "a1", "a2", "a1", "a2", "a2", "a2",
+             "a1", "a2", "a2", "a1", "a1"))
+Y = c(9, 4, 8, 9, 4.5, 10, 6, 3, 9.8, 5, 4, 2, 11.6, 8.6)
+LM1 = lm(Y ~ A)
+summary(LM1)$coefficients
+tapply(Y, A, mean)
+t.test(Y ~ A, var.equal = TRUE)
+```
+
+
+```{r}
+#| lst-label: lst-es-categoriale1
+#| lst-cap: "Test $t$ per campioni indipendenti con varianze assunte omogenee"
+A = factor(c("a1", "a2", "a1", "a1", "a2", "a1", "a2", "a2", "a2",
+             "a1", "a2", "a2", "a1", "a1"))
+Y = c(9, 4, 8, 9, 4.5, 10, 6, 3, 9.8, 5, 4, 2, 11.6, 8.6)
+LM1 = lm(Y ~ A)
+summary(LM1)$coefficients
+tapply(Y, A, mean)
+t.test(Y ~ A, var.equal = TRUE)
+```
+
+
+
+```{r}
+#| include: false
+cf1 = summary(LM1)$coefficients
+medie1 = tapply(Y, A, mean)
+tt1 = t.test(Y ~ A, var.equal = TRUE)
+```
+
+L'intercetta ($\hat{\beta}_0 =$ `r round(cf1[1, 1], 2)`) è la media di $Y$ nel gruppo di riferimento $a_1$, il coefficiente della dummy ($\hat{\beta}_2 =$ `r round(cf1[2, 1], 2)`) è la differenza tra le medie dei due gruppi: `r round(medie1[2], 2)` $-$ `r round(medie1[1], 2)` = `r round(medie1[2] - medie1[1], 2)`.
+
+Il $t$ osservato del coefficiente della dummy ($t^o =$ `r round(cf1[2, 3], 2)`) è uguale, in valore assoluto, a quello del test $t$ ($t =$ `r round(tt1$statistic, 2)`), con gli stessi gradi di libertà ($n - 2 =$ `r df.residual(LM1)`) e lo stesso $p$-value. Il segno è opposto perché `t.test()` calcola la differenza $a_1 - a_2$ (primo livello meno secondo), mentre $\beta_2$ è la differenza $a_2 - a_1$.
+
+### Esempio: modalità di lavoro e stress {#sec-dip-categoriale}
+
+Con i dati dei dipendenti (@sec-esempio-regressione, @tbl-dipendenti) ci si chiede se lo stress lavorativo percepito medio sia diverso per chi lavora in presenza e per chi lavora in modalità ibrida.
+
+`R` ordina i livelli di `modalita` in ordine alfabetico, quindi il gruppo di riferimento è `ibrido` e la dummy vale 1 per `presenza`:
+
+$$H_0: \beta_2 = 0 \qquad H_1: \beta_2 \neq 0$$
+
+```{r}
+#| lst-label: lst-dip-categoriale
+#| lst-cap: "Stress in funzione della modalità di lavoro: modello lineare e test $t$"
+mod_mod = lm(stress ~ modalita, data = data)
+summary(mod_mod)$coefficients
+tapply(data$stress, data$modalita, mean)
+t.test(data$stress ~ data$modalita, var.equal = TRUE)
+```
+
+```{r}
+#| include: false
+cf_mod = summary(mod_mod)$coefficients
+medie_mod = tapply(data$stress, data$modalita, mean)
+```
+
+L'intercetta (`r round(cf_mod[1, 1], 2)`) è lo stress medio di chi lavora in modalità ibrida, il coefficiente della dummy (`r round(cf_mod[2, 1], 2)`) è la differenza tra lo stress medio di chi lavora in presenza (`r round(medie_mod["presenza"], 2)`) e quello di chi lavora in modalità ibrida. `r ifelse(cf_mod[2, 4] < .05, "Il test è significativo", "Il test non è significativo")` ($t^o =$ `r round(cf_mod[2, 3], 2)`, `r df.residual(mod_mod)` gradi di libertà, $p$ `r p_fmt(cf_mod[2, 4])`): `r ifelse(cf_mod[2, 4] < .05, "rifiutiamo $H_0$, lo stress medio è diverso nelle due modalità di lavoro", "non rifiutiamo $H_0$")`. Il test $t$ dà lo stesso risultato, con il segno opposto.
 
 ## Modello parallelo
 
@@ -340,6 +458,75 @@ leggi(LM, 3, "Dummy $a_2$", "\\hat{\\beta}_2",
       "a parità di $X_1$, il gruppo $a_2$ ha un valore atteso di $Y$ {piu} di {b} unità rispetto al gruppo $a_1$",
       "a parità di $X_1$, i due gruppi non hanno valori attesi di $Y$ significativamente diversi")
 leggi_F(LM)
+```
+
+### Esempio: carico di lavoro, modalità di lavoro e stress {#sec-dip-parallelo}
+
+A parità di carico di lavoro percepito, chi lavora in presenza e chi lavora in modalità ibrida hanno livelli di stress diversi? $X_1$ è il carico di lavoro, la dummy $X_2$ vale 1 per `presenza` (il gruppo di riferimento è `ibrido`):
+
+$$H_0: \beta_2 = 0 \qquad H_1: \beta_2 \neq 0$$
+
+Prima di stimare il modello si guarda il diagramma di dispersione, colorando i punti in base alla modalità di lavoro:
+
+```{r}
+#| lst-label: lst-dip-parallelo
+#| lst-cap: "Modello parallelo dello stress su carico di lavoro e modalità di lavoro"
+#| out-width: 60%
+#| fig-width: 6
+#| fig-height: 5
+mod_par = lm(stress ~ carico_lavoro + modalita, data = data)
+coef(mod_par)
+mycof = coef(mod_par)
+plot(data$carico_lavoro, data$stress, pch = 19,
+     col = ifelse(data$modalita == "ibrido", "darkorange", "darkgreen"),
+     xlab = "Carico di lavoro", ylab = "Stress")
+legend("topleft", fill = c("darkorange", "darkgreen"),
+       legend = c("ibrido", "presenza"), bty = "n")
+# ibrido (X2 = 0): intercetta beta0, pendenza beta1
+abline(mycof[1], mycof[2], col = "darkorange", lwd = 2)
+# presenza (X2 = 1): intercetta beta0 + beta2, stessa pendenza beta1
+abline(mycof[1] + mycof[3], mycof[2], col = "darkgreen", lwd = 2)
+```
+
+```{r}
+#| echo: false
+#| results: asis
+annota_lm(mod_par, parte = 1, leg1_multipla)
+```
+
+```{r}
+#| echo: false
+#| results: asis
+annota_lm(mod_par, parte = 2, leg2_multipla)
+```
+
+#### Lettura dei risultati
+
+```{r}
+#| echo: false
+#| results: asis
+leggi(mod_par, 2, "Carico di lavoro", "\\hat{\\beta}_1",
+      "in entrambe le modalità di lavoro, per ogni punto in più di carico di lavoro lo stress {dir} in media di {b} punti",
+      "a parità di modalità di lavoro, il carico di lavoro non è associato linearmente allo stress")
+leggi(mod_par, 3, "Dummy presenza", "\\hat{\\beta}_2",
+      "a parità di carico di lavoro, chi lavora in presenza ha uno stress atteso {piu} di {b} punti rispetto a chi lavora in modalità ibrida",
+      "a parità di carico di lavoro, chi lavora in presenza e chi lavora in modalità ibrida non hanno livelli di stress attesi significativamente diversi")
+leggi_F(mod_par)
+```
+
+```{r}
+#| include: false
+cf_par = summary(mod_par)$coefficients
+```
+
+Il modello ha $k = 3$ parametri: i test $t$ hanno $n - k =$ `r df.residual(mod_par)` gradi di libertà e il test $F$ ha 2 e `r df.residual(mod_par)` gradi di libertà. L'intercetta non si interpreta, perché nessun dipendente ha un carico di lavoro vicino a 0 (il minimo osservato è `r min(data$carico_lavoro)`).
+
+Il coefficiente della dummy nel modello parallelo (`r round(cf_par[3, 1], 2)`) è diverso da quello del modello con la sola modalità di lavoro (`r round(cf_mod[2, 1], 2)`, @sec-dip-categoriale): lì era la differenza tra le medie dei due gruppi, qui è la differenza *a parità di carico di lavoro*. Parte della differenza tra i due gruppi è dovuta al fatto che chi lavora in presenza riporta in media un carico di lavoro più alto:
+
+```{r}
+#| lst-label: lst-dip-carico-gruppi
+#| lst-cap: "Carico di lavoro medio nelle due modalità di lavoro"
+tapply(data$carico_lavoro, data$modalita, mean)
 ```
 
 ## Modello con interazione
@@ -451,69 +638,47 @@ cat("Pendenza nel gruppo $a_2$: $\\hat{\\beta}_1 + \\hat{\\beta}_3 = ",
 leggi_F(LM)
 ```
 
-# Esempio: domande di ricerca in psicologia del lavoro {#sec-esempio-regressione}
-
-Il servizio HR di un'azienda vuole capire come stanno i propri dipendenti. Un campione di 80 dipendenti compila alcune scale con punteggi da 0 a 100. Una parte dei dipendenti (30) partecipa inoltre a un corso di formazione e compila la scala di autoefficacia sia prima sia dopo il corso. Per ogni dipendente si registra anche il reparto in cui lavora.
-
-Il file `dipendenti.csv` contiene una riga per ogni dipendente e le variabili riportate nella @tbl-dipendenti. Le prime sei sono le stesse dell'esempio della dispensa *Test statistici*.
-
-| Variabile | Descrizione |
-|:----------|:------------|
-| `modalita` | Modalità di lavoro: `presenza` (35 dipendenti) o `ibrido` (45 dipendenti) |
-| `soddisfazione` | Soddisfazione lavorativa |
-| `stress` | Stress lavorativo percepito |
-| `partecipazione_corso` | Partecipazione al corso di formazione: `sì` o `no` |
-| `autoefficacia_prima` | Autoefficacia professionale prima del corso (solo per chi ha partecipato, `NA` per gli altri) |
-| `autoefficacia_dopo` | Autoefficacia professionale dopo il corso (solo per chi ha partecipato, `NA` per gli altri) |
-| `carico_lavoro` | Carico di lavoro percepito |
-| `reparto` | Reparto: `amministrazione`, `commerciale` o `produzione` |
-
-: Variabili del dataset `dipendenti.csv` {#tbl-dipendenti}
-
-:::{.callout-tip}
-## Esercitarsi con i dati
-
-Chi vuole provare a esercitarsi trova i dati a questo link: [`dipendenti.csv`](https://ottaviae.github.io/stpc-analisi-dati/slides/modulo7/esempi-lezione/esempi-regressione/dipendenti.csv).
-:::
-
-Il file usa il punto e virgola come separatore e la virgola come separatore decimale, quindi si importa con `read.csv2()`:
-
-```{r}
-#| lst-label: lst-reg-import
-#| lst-cap: "Importazione del dataset"
-#| eval: false
-data = read.csv2("data/dipendenti.csv")
-```
-
-```{r}
-#| include: false
-data = read.csv2("slides/modulo7/esempi-lezione/dipendenti.csv")
-```
-
-```{r}
-#| lst-label: lst-reg-str
-#| lst-cap: "Struttura del dataset"
-str(data)
-```
-
-```{r}
-#| include: false
-mod_carico = lm(stress ~ carico_lavoro, data = data)
-```
-
-## Carico di lavoro, modalità di lavoro e stress
+### Esempio: carico di lavoro, modalità di lavoro e stress {#sec-dip-interazione}
 
 La relazione tra carico di lavoro percepito e stress lavorativo è la stessa per chi lavora in presenza e per chi lavora in modalità ibrida?
 
-La domanda riguarda l'interazione tra carico di lavoro e modalità di lavoro. `R` ordina i livelli di `modalita` in ordine alfabetico, quindi il gruppo di riferimento è `ibrido` e la dummy vale 1 per `presenza`:
+La domanda riguarda l'interazione tra carico di lavoro e modalità di lavoro. Come nel modello parallelo (@sec-dip-parallelo), il gruppo di riferimento è `ibrido` e la dummy vale 1 per `presenza`:
 
 $$H_0: \beta_3 = 0 \qquad H_1: \beta_3 \neq 0$$
 
 ```{r}
-#| lst-label: lst-reg-interazione
+#| lst-label: lst-dip-interazione
 #| lst-cap: "Modello con interazione tra carico di lavoro e modalità di lavoro"
+#| out-width: 60%
+#| fig-width: 6
+#| fig-height: 5
 mod_int = lm(stress ~ carico_lavoro * modalita, data = data)
-summary(mod_int)
+coef(mod_int)
+mycof = coef(mod_int)
+plot(data$carico_lavoro, data$stress, pch = 19,
+     col = ifelse(data$modalita == "ibrido", "darkorange", "darkgreen"),
+     xlab = "Carico di lavoro", ylab = "Stress")
+legend("topleft", fill = c("darkorange", "darkgreen"),
+       legend = c("ibrido", "presenza"), bty = "n")
+# ibrido (X2 = 0): intercetta beta0, pendenza beta1
+abline(mycof[1], mycof[2], col = "darkorange", lwd = 2)
+# presenza (X2 = 1): intercetta beta0 + beta2, pendenza beta1 + beta3
+abline(mycof[1] + mycof[3], mycof[2] + mycof[4],
+       col = "darkgreen", lwd = 2)
+```
+
+Già dal grafico le due rette non sembrano parallele: la retta di chi lavora in presenza è molto più ripida. Il test sul coefficiente di interazione dice se la differenza tra le pendenze si può generalizzare alla popolazione.
+
+```{r}
+#| echo: false
+#| results: asis
+annota_lm(mod_int, parte = 1, leg1_multipla)
+```
+
+```{r}
+#| echo: false
+#| results: asis
+annota_lm(mod_int, parte = 2, leg2_multipla)
 ```
 
 ```{r}
@@ -521,37 +686,20 @@ summary(mod_int)
 cf_int = summary(mod_int)$coefficients
 ```
 
-Il modello stima $k = 4$ parametri, quindi i test $t$ hanno $n - k =$ `r df.residual(mod_int)` gradi di libertà e il test $F$ ha 3 e `r df.residual(mod_int)` gradi di libertà. Il coefficiente di interazione è significativo ($t^o =$ `r round(cf_int[4, 3], 2)`, $p < .001$): rifiutiamo $H_0$, le rette non sono parallele. L'effetto del carico di lavoro sullo stress va quindi descritto separatamente nei due gruppi:
+#### Lettura dei risultati
+
+Il modello stima $k = 4$ parametri, quindi i test $t$ hanno $n - k =$ `r df.residual(mod_int)` gradi di libertà e il test $F$ ha 3 e `r df.residual(mod_int)` gradi di libertà. Il coefficiente di interazione è significativo ($t^o =$ `r round(cf_int[4, 3], 2)`, $p$ `r p_fmt(cf_int[4, 4])`): rifiutiamo $H_0$, le rette non sono parallele. L'effetto del carico di lavoro sullo stress va quindi descritto separatamente nei due gruppi:
 
 - in modalità ibrida (gruppo di riferimento) la pendenza è $\hat{\beta}_1 =$ `r round(cf_int[2, 1], 2)`: per ogni punto in più di carico di lavoro lo stress aumenta in media di `r round(cf_int[2, 1], 2)` punti (test significativo, $p =$ `r round(cf_int[2, 4], 3)`);
 - in presenza la pendenza è $\hat{\beta}_1 + \hat{\beta}_3 =$ `r round(cf_int[2, 1], 2)` + `r round(cf_int[4, 1], 2)` = `r round(cf_int[2, 1] + cf_int[4, 1], 2)`: lo stesso aumento di carico di lavoro corrisponde a un aumento dello stress molto più forte.
 
-Il coefficiente della dummy ($\hat{\beta}_2 =$ `r round(cf_int[3, 1], 2)`) è la differenza tra i due gruppi quando il carico di lavoro è 0, un valore lontano da quelli osservati: con l'interazione nel modello non va letto come la differenza "generale" tra presenza e ibrido.
+Il coefficiente della dummy ($\hat{\beta}_2 =$ `r round(cf_int[3, 1], 2)`) è la differenza tra i due gruppi quando il carico di lavoro è 0, un valore lontano da quelli osservati: con l'interazione nel modello non va letto come la differenza "generale" tra presenza e ibrido. Nel modello parallelo la stessa dummy valeva `r round(cf_par[3, 1], 2)` ed era la distanza tra le rette, uguale per qualsiasi carico di lavoro. Con l'interazione la distanza tra le rette cambia con il carico di lavoro, e le due rette si incrociano per un carico di lavoro pari a $-\hat{\beta}_2 / \hat{\beta}_3 =$ `r round(-cf_int[3, 1] / cf_int[4, 1], 1)`: sotto questo valore lo stress atteso è più alto in modalità ibrida, sopra è più alto in presenza.
 
 ```{r}
-#| lst-label: lst-reg-interazione-plot
-#| lst-cap: "Rette stimate nei due gruppi"
-#| out-width: 60%
-#| fig-width: 6
-#| fig-height: 5
-mycof = coef(mod_int)
-plot(data$carico_lavoro, data$stress, pch = 19,
-     col = ifelse(data$modalita == "ibrido", "darkorange", "darkgreen"),
-     xlab = "Carico di lavoro", ylab = "Stress")
-legend("topleft", fill = c("darkorange", "darkgreen"),
-       legend = c("ibrido", "presenza"), bty = "n")
-abline(mycof[1], mycof[2], col = "darkorange", lwd = 2)
-abline(mycof[1] + mycof[3], mycof[2] + mycof[4],
-       col = "darkgreen", lwd = 2)
+#| echo: false
+#| results: asis
+leggi_F(mod_int)
 ```
 
+Rispetto al modello parallelo, che spiegava il `r round(summary(mod_par)$adj.r.squared * 100)`% della varianza dello stress ($R^2$ aggiustato), aggiungere l'interazione porta l'$R^2$ aggiustato al `r round(summary(mod_int)$adj.r.squared * 100)`%.
 
-<!-- Righe da rimettere nella tabella "Funzioni riassuntive" (@tbl-funzioni):
-
-| `lm(y ~ x1 + x2)` | Regressione multipla (modello parallelo se uno dei predittori è un fattore) |
-| `lm(y ~ x1 * A)` | Modello con interazione, equivale a `x1 + A + x1:A` |
-| `lm(y ~ A)` | Modello con un predittore categoriale: `R` crea le dummy in automatico |
-
-e la frase da rimettere in fondo a "Gradi di libertà" della regressione multipla:
-"Ogni dummy e ogni interazione (@sec-categoriali) è un parametro in più."
--->
